@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="es" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio de IA Local — Adam Olinkevych</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(6, 182, 212, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(6, 182, 212, 0.55); }
+
+    /* Acento de fondo en portada */
+    .hero-glow {
+      background: radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.16), transparent 45%),
+                  radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.14), transparent 45%);
+    }
+
+    /* Resaltado activo en el Índice */
+    .toc-link.active {
+      color: #0284c7;
+      border-left-color: #0284c7;
+      background-color: rgba(2, 132, 199, 0.08);
+      font-weight: 600;
+    }
+    .dark .toc-link.active {
+      color: #22d3ee;
+      border-left-color: #22d3ee;
+      background-color: rgba(34, 211, 238, 0.08);
+    }
+
+    /* Transición suave de zoom en Lightbox */
+    #lightbox-img {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased selection:bg-cyan-500/30 selection:text-cyan-700 dark:selection:text-cyan-200">
+
+  <!-- Barra superior fija -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobile-menu-btn" aria-label="Abrir índice" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="flex items-center gap-2.5 truncate">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 via-cyan-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20 shrink-0">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+          </div>
+          <span class="font-bold tracking-tight text-sm sm:text-base truncate">Laboratorio de IA Local</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          LM Studio
+        </span>
+        <button id="theme-toggle" aria-label="Cambiar tema" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium transition-all shadow-sm">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-blue-600"></i>
+          <span class="hidden sm:inline">Tema</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Menú lateral móvil -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+    <div id="mobile-drawer-backdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"></div>
+    <nav class="relative w-72 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-5 overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <span class="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Índice del Informe</span>
+        <button id="mobile-drawer-close" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="mobile-toc-container" class="space-y-1 text-sm"></div>
+    </nav>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+    <div class="lg:grid lg:grid-cols-12 lg:gap-8">
+
+      <!-- Barra lateral fija (Índice) -->
+      <aside class="hidden lg:block lg:col-span-3">
+        <div class="sticky top-24 space-y-6">
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800/80 shadow-sm backdrop-blur-sm">
+            <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <i data-lucide="list-tree" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Índice</h2>
+            </div>
+            <nav id="desktop-toc" class="space-y-1 text-sm">
+              <a href="#portada" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">1. Portada</a>
+              <a href="#gemma-4-e2b-temp" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">2. Temperaturas — E2B</a>
+              <a href="#gemma-4-e4b-temp" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">3. Temperaturas — E4B</a>
+              <a href="#comparativas-top-k" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">4. Comparativas y Top K</a>
+              <a href="#graficos-dinamicos" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">5. Gráficos Dinámicos</a>
+              <a href="#prueba-contexto" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">6. Contexto (Planetario)</a>
+              <a href="#comparativas-thinking" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">7. Comparativas Thinking</a>
+              <a href="#conclusiones" class="toc-link block px-3 py-2 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">8. Conclusiones</a>
+            </nav>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Contenido del informe -->
+      <main class="lg:col-span-9 space-y-12 min-w-0">
+
+        <!-- 1. PORTADA -->
+        <section id="portada" class="scroll-mt-24 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 overflow-hidden shadow-sm hero-glow">
+          <div class="p-6 sm:p-10 space-y-6">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Entorno: LM Studio
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Gemma 4 E2B vs Gemma 4 E4B
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                Laboratorio de IA Local
+              </h1>
+              <p class="text-lg sm:text-xl font-medium text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                Por: Adam Olinkevych
+              </p>
+            </div>
+
+            <p class="text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              Estudio comparativo entre los modelos locales <strong>Gemma 4 E2B</strong> y <strong>Gemma 4 E4B</strong> ejecutados en <strong>LM Studio</strong>, evaluando el efecto de la temperatura, el parámetro Top K, la comprensión de contexto con normativas y el modo de razonamiento <em>Thinking</em>.
+            </p>
+
+            <!-- Captura 01: Portada -->
+            <div class="pt-2" id="slot-cap-1"></div>
+          </div>
+        </section>
+
+        <!-- 2. HISTORIA CON DISTINTAS TEMPERATURAS — GEMMA 4 E2B -->
+        <section id="gemma-4-e2b-temp" class="scroll-mt-24 space-y-6">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              02
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Historia con distintas temperaturas — Gemma 4 E2B</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Observación general del comportamiento narrativo según el ajuste de temperatura y Top K.</p>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60">
+              <i data-lucide="file-text" class="w-5 h-5 text-blue-500 dark:text-cyan-400 shrink-0 mt-0.5"></i>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+                Haciendo la comparación con las distintas temperaturas, la única diferencia a destacar es el desarrollo de las historias: pueden llegar a tener contextos distintos dependiendo de la temperatura aplicada. La gran mayoría son narradas, es decir, sin diálogos entre personajes, además de que los finales son similares entre sí.
+              </p>
+            </div>
+
+            <!-- Temp 0.2 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-blue-500/10 text-blue-700 dark:text-cyan-300 border border-blue-500/20">Temperatura 0.2</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Reloj de la Inevitabilidad”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-2"></div>
+                <div id="slot-cap-3"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-blue-500/10 text-blue-700 dark:text-cyan-300 border border-blue-500/20">Temperatura 1</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Reloj de la Última Espera”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-4"></div>
+                <div id="slot-cap-5"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1.6 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-blue-500/10 text-blue-700 dark:text-cyan-300 border border-blue-500/20">Temperatura 1.6</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Reloj del Umbral Inevitable”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <p class="text-sm text-slate-600 dark:text-slate-400 italic">En este caso incluso generó una historia más corta que las anteriores.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-6"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1 con Top K 1 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Temperatura 1 con Top K 1</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Cronómetro del Silencio Final”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <p class="text-sm text-slate-600 dark:text-slate-400 italic">Aquí es incluso más corta que la anterior.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-7"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. HISTORIA CON DISTINTAS TEMPERATURAS — GEMMA 4 E4B -->
+        <section id="gemma-4-e4b-temp" class="scroll-mt-24 space-y-6">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              03
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Historia con distintas temperaturas — Gemma 4 E4B</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Historias dialogadas con mayor extensión y detalle.</p>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60">
+              <i data-lucide="message-square-text" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+                Lo único a destacar de la serie de historias que ha ido creando la IA es que estas son <strong>dialogadas</strong>.
+              </p>
+            </div>
+
+            <!-- Temp 0.1 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Temperatura 0.1</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-8"></div>
+                <div id="slot-cap-9"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Temperatura 1</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Cronos y el Último Suspiro de Tiempo”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div id="slot-cap-10"></div>
+                <div id="slot-cap-11"></div>
+                <div id="slot-cap-12"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1.6 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Temperatura 1.6</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Mecanismo de los Recuerdos Perdidos”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div id="slot-cap-13"></div>
+                <div id="slot-cap-14"></div>
+                <div id="slot-cap-15"></div>
+              </div>
+            </div>
+
+            <!-- Temp 1 con Top K 1 -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">Temperatura 1 con Top K 1</span>
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">“El Cronómetro de Éter”</span>
+                <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="slot-cap-16"></div>
+                <div id="slot-cap-17"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. COMPARATIVAS Y TOP K -->
+        <section id="comparativas-top-k" class="scroll-mt-24 space-y-6">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              04
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Comparativas entre Gemma 4 E2B y Gemma 4 E4B</h2>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="git-compare" class="w-5 h-5 text-cyan-500"></i>
+                Diferencias principales
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Las únicas diferencias relevantes entre las IA han sido que <strong>Gemma 4 E4B</strong> ha incluido diálogos en sus historias, al contrario que <strong>Gemma 4 E2B</strong>, cuyas historias han sido más narrativas. El cambio de temperaturas tampoco ha dado una diferencia muy marcada: únicamente ha variado el contexto, manteniendo un desarrollo y conclusión similares con un final neutro (ni trágico ni feliz).
+              </p>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5 text-emerald-500"></i>
+                ¿Qué es Top K y en qué ha influenciado en las historias de ambas IAs?
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Es una especie de limitador para las IAs que hace que solo seleccionen los tokens más probables. En nuestro caso, al limitarlo a <strong>1</strong> hemos hecho que elija respuestas “más predecibles” y sin “creatividad”. Tampoco ha habido mucha diferencia respecto a las anteriores temperaturas: aun habiendo hecho variaciones entre ellas, las historias salieron similares entre sí.
+              </p>
+            </div>
+          </div>
+
+          <!-- Gráficos en línea: Rendimiento Gemma 4 E2B (Historias) -->
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5 text-blue-500"></i>
+                Rendimiento de Gemma 4 E2B (Historias — LM Studio)
+              </h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">3 consultas</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="inline-charts-stories-e2b"></div>
+          </div>
+
+          <!-- Gráficos en línea: Rendimiento Gemma 4 E4B (Historias) -->
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5 text-emerald-500"></i>
+                Rendimiento de Gemma 4 E4B (Historias — LM Studio)
+              </h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">4 consultas</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="inline-charts-stories-e4b"></div>
+          </div>
+        </section>
+
+        <!-- 5. RESUMEN COMPARATIVO (GRÁFICOS DINÁMICOS) -->
+        <section id="graficos-dinamicos" class="scroll-mt-24 space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/20 to-emerald-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Resumen Comparativo</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Comparativa directa entre Gemma 4 E2B y Gemma 4 E4B basada en los datos reales del informe.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selector de conjunto de datos -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-dataset="stories_e2b" class="dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition-all">Gemma 4 E2B (Historias)</button>
+            <button data-dataset="stories_e4b" class="dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all">Gemma 4 E4B (Historias)</button>
+            <button data-dataset="thinking_e2b" class="dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all">Thinking E2B (Tren)</button>
+            <button data-dataset="thinking_e4b" class="dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all">Thinking E4B (Tren)</button>
+          </div>
+
+          <!-- Cuadrícula de gráficos -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="mb-4">
+                <h3 class="font-bold text-base">Velocidad (tok/sec) vs Tokens generados</h3>
+                <p id="barChartSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Gemma 4 E2B — Historias</p>
+              </div>
+              <div class="relative h-72 w-full">
+                <canvas id="barChart"></canvas>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="mb-4">
+                <h3 class="font-bold text-base">Perfil Cualitativo: E2B vs E4B</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Velocidad, extensión, diálogos, fidelidad y consistencia.</p>
+              </div>
+              <div class="relative h-72 w-full">
+                <canvas id="radarChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. PRUEBA DE CONTEXTO CON NORMATIVAS DE PLANETARIO -->
+        <section id="prueba-contexto" class="scroll-mt-24 space-y-6">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              06
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Prueba de Contexto con normativas de planetario</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Comparativa de fidelidad al responder preguntas basadas en el Reglamento de Uso del Planetario.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- E2B -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Gemma 4 E2B</h3>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Error parcial</span>
+              </div>
+              <div id="slot-cap-20"></div>
+              <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-500 text-amber-900 dark:text-amber-200 text-sm mt-auto">
+                La respuesta dada es mayormente correcta salvo por la parte de entrar al llegar tarde, ya que en las normativas se especifica un <strong>“tiempo de gracia” de 10 minutos</strong>: un grupo que llegue más de 10 minutos tarde pierde la sesión y no se devuelve el importe.
+              </div>
+            </div>
+
+            <!-- E4B -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Gemma 4 E4B</h3>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Correcto</span>
+              </div>
+              <div id="slot-cap-21"></div>
+              <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border-l-4 border-emerald-500 text-emerald-900 dark:text-emerald-200 text-sm mt-auto">
+                En este caso todas las respuestas han sido satisfactorias.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. COMPARATIVAS CON THINKING -->
+        <section id="comparativas-thinking" class="scroll-mt-24 space-y-6">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              07
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Comparativas con Thinking</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Evaluación con y sin modo de razonamiento activado.</p>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 border border-cyan-500/25">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 mb-2">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+              <span>Prompt del tren</span>
+            </div>
+            <p class="font-mono text-sm sm:text-base text-slate-900 dark:text-slate-100">
+              “Si un tren sale a las 9:40 y tarda 2 horas y 35 minutos, ¿a qué hora llega? Explica el cálculo.” <span class="text-emerald-600 dark:text-emerald-400 font-semibold">→ 12:15 h</span>
+            </p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+            <h3 class="text-xl font-bold">Gemma 4 E2B</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div id="slot-cap-22"></div>
+              <div id="slot-cap-23"></div>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+              Ambos resultados son correctos (12:15 h) y las principales diferencias son el tiempo y la cantidad de generación, siendo la consulta con Thinking activado más rápida (69.10 tok/s, 0.22s TTFT).
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="inline-charts-thinking-e2b"></div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+            <h3 class="text-xl font-bold">Gemma 4 E4B</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div id="slot-cap-25"></div>
+              <div id="slot-cap-26"></div>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+              Entre ambas consultas la principal diferencia es la cantidad de tokens generados: con Thinking genera 1005 tokens (10.79s TTFT) frente a 397 tokens (11.45s TTFT) sin Thinking.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="inline-charts-thinking-e4b"></div>
+          </div>
+        </section>
+
+        <!-- 8. CONCLUSIONES GENERALES -->
+        <section id="conclusiones" class="scroll-mt-24 space-y-6 pb-10">
+          <div class="flex items-start gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-mono font-bold">
+              08
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Conclusiones generales</h2>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
+            <div class="flex items-start gap-3 text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+              <i data-lucide="flag" class="w-5 h-5 text-emerald-500 shrink-0 mt-1"></i>
+              <p>
+                <strong>Gemma 4 E2B</strong> ha sido la más rápida en generación, pero la menos fiable en cuestión de preguntar sobre información concreta, aparte de que genera menos texto e información en comparación con <strong>Gemma 4 E4B</strong>.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="inline-charts-conclusiones"></div>
+          </div>
+        </section>
+
+        <footer class="border-t border-slate-200 dark:border-slate-800 pt-6 pb-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          <p>Informe interactivo — <strong>Laboratorio de IA Local</strong> por Adam Olinkevych (LM Studio).</p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX A PANTALLA COMPLETA -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex flex-col">
+    <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-800 text-white">
+      <div class="min-w-0 pr-4">
+        <div class="flex items-center gap-2">
+          <span id="lightbox-file" class="font-mono text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">img/captura-01.png</span>
+          <span id="lightbox-counter" class="text-xs text-slate-400 font-mono">1 / 28</span>
+        </div>
+        <p id="lightbox-caption" class="text-sm text-slate-200 truncate mt-1"></p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lightbox-zoom-out" aria-label="Alejar" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+          <i data-lucide="zoom-out" class="w-4 h-4"></i>
+        </button>
+        <span id="lightbox-zoom-label" class="text-xs font-mono w-12 text-center text-slate-300">100%</span>
+        <button id="lightbox-zoom-in" aria-label="Acercar" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+          <i data-lucide="zoom-in" class="w-4 h-4"></i>
+        </button>
+        <button id="lightbox-close" aria-label="Cerrar (ESC)" class="ml-2 p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 flex items-center justify-center overflow-hidden p-4 select-none">
+      <button id="lightbox-prev" aria-label="Anterior" class="absolute left-3 sm:left-6 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-cyan-600 text-white border border-slate-700 transition-all shadow-lg">
+        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+      </button>
+
+      <div class="flex items-center justify-center max-w-full max-h-full">
+        <img id="lightbox-img" src="" alt="" class="max-h-[78vh] max-w-[85vw] object-contain rounded-xl shadow-2xl border border-slate-800">
+        <div id="lightbox-fallback" class="hidden max-w-md w-full p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+            <i data-lucide="image" class="w-7 h-7"></i>
+          </div>
+          <p id="lightbox-fallback-caption" class="text-slate-200 text-sm font-medium"></p>
+          <p id="lightbox-fallback-path" class="font-mono text-xs text-cyan-400"></p>
+        </div>
+      </div>
+
+      <button id="lightbox-next" aria-label="Siguiente" class="absolute right-3 sm:right-6 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-cyan-600 text-white border border-slate-700 transition-all shadow-lg">
+        <i data-lucide="chevron-right" class="w-6 h-6"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. LISTA DE CAPTURAS REALES DE LA INTERFAZ (SIN GRÁFICOS)
+    // =========================================================================
+    const capturas = [
+      { id: 1, file: 'captura-01.png', caption: 'Portada pág. 1 — LM Studio / Laboratorio de IA Local', isHero: true },
+      { id: 2, file: 'captura-02.jpeg', caption: 'Captura pág. 3 — Gemma 4 E2B Temp 0.2 (El Reloj de la Inevitabilidad, parte 1)' },
+      { id: 3, file: 'captura-03.jpeg', caption: 'Captura pág. 3 — Gemma 4 E2B Temp 0.2 (final y parámetros)' },
+      { id: 4, file: 'captura-04.jpeg', caption: 'Captura pág. 4 — Gemma 4 E2B Temp 1 (El Reloj de la Última Espera, parte 1)' },
+      { id: 5, file: 'captura-05.jpeg', caption: 'Captura pág. 4 — Gemma 4 E2B Temp 1 (final y parámetros)' },
+      { id: 6, file: 'captura-06.jpeg', caption: 'Captura pág. 5 — Gemma 4 E2B Temp 1.6 (El Reloj del Umbral Inevitable)' },
+      { id: 7, file: 'captura-07.jpeg', caption: 'Captura pág. 5 — Gemma 4 E2B Temp 1 Top K 1 (El Cronómetro del Silencio Final)' },
+      { id: 8, file: 'captura-08.jpeg', caption: 'Captura pág. 6 — Gemma 4 E4B Temp 0.1 (parte 1)' },
+      { id: 9, file: 'captura-09.jpeg', caption: 'Captura pág. 6 — Gemma 4 E4B Temp 0.1 (parte 2)' },
+      { id: 10, file: 'captura-10.jpeg', caption: 'Captura pág. 7 — Gemma 4 E4B Temp 1 (El Cronos y el Último Suspiro, parte 1)' },
+      { id: 11, file: 'captura-11.jpeg', caption: 'Captura pág. 7 — Gemma 4 E4B Temp 1 (parte 2)' },
+      { id: 12, file: 'captura-12.jpeg', caption: 'Captura pág. 8 — Gemma 4 E4B Temp 1 (desenlace)' },
+      { id: 13, file: 'captura-13.jpeg', caption: 'Captura pág. 8 — Gemma 4 E4B Temp 1.6 (El Mecanismo de los Recuerdos, parte 1)' },
+      { id: 14, file: 'captura-14.jpeg', caption: 'Captura pág. 9 — Gemma 4 E4B Temp 1.6 (parte 2)' },
+      { id: 15, file: 'captura-15.jpeg', caption: 'Captura pág. 9 — Gemma 4 E4B Temp 1.6 (desenlace)' },
+      { id: 16, file: 'captura-16.jpeg', caption: 'Captura pág. 10 — Gemma 4 E4B Temp 1 Top K 1 (El Cronómetro de Éter, parte 1)' },
+      { id: 17, file: 'captura-17.jpeg', caption: 'Captura pág. 10 — Gemma 4 E4B Temp 1 Top K 1 (desenlace)' },
+      { id: 20, file: 'captura-20.jpeg', caption: 'Captura pág. 13 — Normativas de planetario: Gemma 4 E2B' },
+      { id: 21, file: 'captura-21.jpeg', caption: 'Captura pág. 14 — Normativas de planetario: Gemma 4 E4B' },
+      { id: 22, file: 'captura-22.jpeg', caption: 'Captura pág. 14 — Thinking Gemma 4 E2B (con Think activado)' },
+      { id: 23, file: 'captura-23.jpeg', caption: 'Captura pág. 15 — Thinking Gemma 4 E2B (sin Think)' },
+      { id: 25, file: 'captura-25.jpeg', caption: 'Captura pág. 16 — Thinking Gemma 4 E4B (captura 1)' },
+      { id: 26, file: 'captura-26.jpeg', caption: 'Captura pág. 16 — Thinking Gemma 4 E4B (captura 2)' }
+    ];
+
+    function renderGallery() {
+      capturas.forEach((item, idx) => {
+        const slot = document.getElementById(`slot-cap-${item.id}`);
+        if (!slot) return;
+        const heightClass = item.isHero ? 'h-56 sm:h-72' : 'h-48';
+
+        slot.innerHTML = `
+          <figure data-idx="${idx}" class="gallery-card cursor-pointer group rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-950/60 hover:border-cyan-500/60 transition-all shadow-sm">
+            <div class="relative w-full ${heightClass} flex items-center justify-center overflow-hidden">
+              <img
+                src="${item.file}"
+                alt="${item.caption}"
+                class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+              >
+              <div class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-gradient-to-br from-slate-100 to-slate-200/70 dark:from-slate-900 dark:to-slate-950">
+                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-2 shadow-sm">
+                  <i data-lucide="image" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs font-medium text-slate-700 dark:text-slate-200 max-w-xs">${item.caption}</p>
+                <span class="mt-2 font-mono text-[11px] px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">${item.file}</span>
+              </div>
+              <div class="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg bg-slate-900/75 text-white backdrop-blur-sm">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+            <figcaption class="px-3.5 py-2 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-center">
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-cyan-700 dark:text-cyan-300">${item.file}</span>
+            </figcaption>
+          </figure>
+        `;
+      });
+
+      document.querySelectorAll('.gallery-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          openLightbox(parseInt(card.getAttribute('data-idx'), 10));
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 2. LIGHTBOX A PANTALLA COMPLETA (AMPLIAR, ZOOM Y NAVEGACIÓN)
+    // =========================================================================
+    const lightboxModal = document.getElementById('lightbox-modal');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxFallback = document.getElementById('lightbox-fallback');
+    const lightboxFallbackCaption = document.getElementById('lightbox-fallback-caption');
+    const lightboxFallbackPath = document.getElementById('lightbox-fallback-path');
+    const lightboxFile = document.getElementById('lightbox-file');
+    const lightboxCounter = document.getElementById('lightbox-counter');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxZoomLabel = document.getElementById('lightbox-zoom-label');
+
+    let currentIdx = 0;
+    let currentZoom = 1;
+
+    function applyZoom() {
+      lightboxImg.style.transform = `scale(${currentZoom})`;
+      lightboxZoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function showSlide(idx) {
+      currentIdx = (idx + capturas.length) % capturas.length;
+      const item = capturas[currentIdx];
+      currentZoom = 1;
+      lightboxFile.classList.remove('hidden');
+      lightboxFile.textContent = item.file;
+      lightboxFallbackPath.classList.remove('hidden');
+      lightboxFallbackPath.textContent = item.file;
+      lightboxCounter.textContent = `${currentIdx + 1} / ${capturas.length}`;
+      lightboxCaption.textContent = item.caption;
+      lightboxFallbackCaption.textContent = item.caption;
+
+      lightboxImg.classList.remove('hidden');
+      lightboxFallback.classList.add('hidden');
+      lightboxImg.src = item.file;
+      lightboxImg.alt = item.caption;
+      lightboxImg.onerror = () => {
+        lightboxImg.classList.add('hidden');
+        lightboxFallback.classList.remove('hidden');
+      };
+    }
+
+    function openLightbox(idx) {
+      showSlide(idx);
+      lightboxModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeLightbox() {
+      lightboxModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+    document.getElementById('lightbox-prev').addEventListener('click', () => showSlide(currentIdx - 1));
+    document.getElementById('lightbox-next').addEventListener('click', () => showSlide(currentIdx + 1));
+    document.getElementById('lightbox-zoom-in').addEventListener('click', () => {
+      currentZoom = Math.min(currentZoom + 0.25, 3);
+      applyZoom();
+    });
+    document.getElementById('lightbox-zoom-out').addEventListener('click', () => {
+      currentZoom = Math.max(currentZoom - 0.25, 0.5);
+      applyZoom();
+    });
+    lightboxModal.addEventListener('click', (e) => {
+      if (e.target === lightboxModal) closeLightbox();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (lightboxModal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') showSlide(currentIdx - 1);
+      if (e.key === 'ArrowRight') showSlide(currentIdx + 1);
+    });
+
+    // =========================================================================
+    // 4. GRÁFICOS EN LÍNEA Y RESUMEN COMPARATIVO (CHART.JS)
+    // =========================================================================
+    const originalDatasets = {
+      stories_e2b: {
+        title: 'Gemma 4 E2B — Historias',
+        labels: ['Temp 0.2, Top-K 40', 'Temp 1.0, Top-K 40', 'Temp 1.0, Top-K 1'],
+        speed: [50.83, 50.74, 49.80],
+        tokens: [1381, 1292, 1123],
+        ttft: [0.07, 0.49, 0.47]
+      },
+      stories_e4b: {
+        title: 'Gemma 4 E4B — Historias',
+        labels: ['Temp 0.1, Top-K 64', 'Temp 1.0, Top-K 64', 'Temp 1.6, Top-K 64', 'Temp 1.0, Top-K 1'],
+        speed: [28.00, 27.38, 27.09, 26.42],
+        tokens: [1976, 2066, 1655, 2210],
+        ttft: [0.14, 2.36, 2.29, 2.43]
+      },
+      thinking_e2b: {
+        title: 'Comparativa con Thinking — Gemma 4 E2B',
+        labels: ['Consulta 1 (325 tok | 0.22s)', 'Consulta 2 (363 tok | 2.13s)'],
+        speed: [69.10, 49.01],
+        tokens: [325, 363],
+        ttft: [0.22, 2.13]
+      },
+      thinking_e4b: {
+        title: 'Comparativa con Thinking — Gemma 4 E4B',
+        labels: ['Consulta 1 (1005 tok | 10.79s)', 'Consulta 2 (397 tok | 11.45s)'],
+        speed: [26.49, 26.21],
+        tokens: [1005, 397],
+        ttft: [10.79, 11.45]
+      }
+    };
+
+    let liveDatasets = JSON.parse(JSON.stringify(originalDatasets));
+    let activeKey = 'stories_e2b';
+    let barChart = null;
+    let radarChart = null;
+    const inlineChartInstances = [];
+    const htmlEl = document.documentElement;
+
+    function avg(arr) {
+      return Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2));
+    }
+
+    function buildGlobalSummaryDataset() {
+      const e2bSpeed = [...liveDatasets.stories_e2b.speed, ...liveDatasets.thinking_e2b.speed];
+      const e4bSpeed = [...liveDatasets.stories_e4b.speed, ...liveDatasets.thinking_e4b.speed];
+      const e2bTokens = [...liveDatasets.stories_e2b.tokens, ...liveDatasets.thinking_e2b.tokens];
+      const e4bTokens = [...liveDatasets.stories_e4b.tokens, ...liveDatasets.thinking_e4b.tokens];
+      const e2bTtft = [...liveDatasets.stories_e2b.ttft, ...liveDatasets.thinking_e2b.ttft];
+      const e4bTtft = [...liveDatasets.stories_e4b.ttft, ...liveDatasets.thinking_e4b.ttft];
+
+      return {
+        labels: ['Gemma 4 E2B (Media)', 'Gemma 4 E4B (Media)'],
+        speed: [avg(e2bSpeed), avg(e4bSpeed)],
+        tokens: [Math.round(avg(e2bTokens)), Math.round(avg(e4bTokens))],
+        ttft: [avg(e2bTtft), avg(e4bTtft)]
+      };
+    }
+
+    function getThemeColors() {
+      const isDark = htmlEl.classList.contains('dark');
+      return {
+        text: isDark ? '#cbd5e1' : '#475569',
+        grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.15)'
+      };
+    }
+
+    function createMiniBarCard(containerId, dsKey, metric, label, color, unit) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const canvasId = `${containerId}-${metric}`;
+      const card = document.createElement('div');
+      card.className = 'p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col';
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${label}</span>
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
+        </div>
+        <div class="relative h-44 w-full">
+          <canvas id="${canvasId}"></canvas>
+        </div>
+      `;
+      container.appendChild(card);
+
+      const c = getThemeColors();
+      const ds = dsKey === 'global_summary' ? buildGlobalSummaryDataset() : liveDatasets[dsKey];
+      const chart = new Chart(document.getElementById(canvasId).getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ds.labels,
+          datasets: [{
+            label: label,
+            data: ds[metric],
+            backgroundColor: color,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.parsed.y} ${unit}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 25 }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
+          }
+        }
+      });
+      inlineChartInstances.push({ chart, dsKey, metric });
+    }
+
+    function renderAllInlineCharts() {
+      const mapping = [
+        ['inline-charts-stories-e2b', 'stories_e2b'],
+        ['inline-charts-stories-e4b', 'stories_e4b'],
+        ['inline-charts-thinking-e2b', 'thinking_e2b'],
+        ['inline-charts-thinking-e4b', 'thinking_e4b'],
+        ['inline-charts-conclusiones', 'global_summary']
+      ];
+      mapping.forEach(([containerId, dsKey]) => {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = '';
+        createMiniBarCard(containerId, dsKey, 'speed', 'Velocidad (tok/sec)', 'rgba(59, 130, 246, 0.85)', 'tok/sec');
+        createMiniBarCard(containerId, dsKey, 'tokens', 'Tokens generados', 'rgba(20, 184, 166, 0.85)', 'tokens');
+        createMiniBarCard(containerId, dsKey, 'ttft', 'TTFT (s)', 'rgba(249, 115, 22, 0.85)', 's');
+      });
+    }
+
+    function renderEditor() {
+      const ds = liveDatasets[activeKey];
+      document.getElementById('editor-dataset-title').textContent = `Editar: ${ds.title}`;
+      const grid = document.getElementById('metrics-inputs-grid');
+      grid.innerHTML = ds.labels.map((label, i) => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="font-bold text-cyan-700 dark:text-cyan-300 truncate">${label}</div>
+          <label class="block">
+            <span class="text-slate-500 dark:text-slate-400">Velocidad (tok/s)</span>
+            <input type="number" step="0.01" data-m="speed" data-i="${i}" value="${ds.speed[i]}" class="m-input mt-1 w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono">
+          </label>
+          <label class="block">
+            <span class="text-slate-500 dark:text-slate-400">Tokens</span>
+            <input type="number" step="1" data-m="tokens" data-i="${i}" value="${ds.tokens[i]}" class="m-input mt-1 w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono">
+          </label>
+          <label class="block">
+            <span class="text-slate-500 dark:text-slate-400">TTFT (s)</span>
+            <input type="number" step="0.01" data-m="ttft" data-i="${i}" value="${ds.ttft[i]}" class="m-input mt-1 w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono">
+          </label>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.m-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const m = e.target.getAttribute('data-m');
+          const i = parseInt(e.target.getAttribute('data-i'), 10);
+          liveDatasets[activeKey][m][i] = parseFloat(e.target.value) || 0;
+          updateCharts();
+        });
+      });
+    }
+
+    function initCharts() {
+      const c = getThemeColors();
+      const ds = liveDatasets[activeKey];
+
+      barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ds.labels,
+          datasets: [
+            { label: 'Velocidad (tok/sec)', data: ds.speed, backgroundColor: 'rgba(59, 130, 246, 0.85)', borderRadius: 8, yAxisID: 'y' },
+            { label: 'Tokens generados', data: ds.tokens, backgroundColor: 'rgba(20, 184, 166, 0.82)', borderRadius: 8, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { display: false } },
+            y: { position: 'left', beginAtZero: true, title: { display: true, text: 'tok/sec', color: c.text }, ticks: { color: c.text }, grid: { color: c.grid } },
+            y1: { position: 'right', beginAtZero: true, title: { display: true, text: 'Tokens', color: c.text }, ticks: { color: c.text }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      radarChart = new Chart(document.getElementById('radarChart').getContext('2d'), {
+        type: 'radar',
+        data: {
+          labels: ['Velocidad', 'Extensión', 'Diálogos', 'Fidelidad Contexto', 'Consistencia'],
+          datasets: [
+            {
+              label: 'Gemma 4 E2B',
+              data: [95, 55, 25, 60, 80],
+              backgroundColor: 'rgba(59, 130, 246, 0.2)',
+              borderColor: 'rgba(59, 130, 246, 0.9)',
+              borderWidth: 2
+            },
+            {
+              label: 'Gemma 4 E4B',
+              data: [50, 90, 95, 95, 85],
+              backgroundColor: 'rgba(20, 184, 166, 0.2)',
+              borderColor: 'rgba(20, 184, 166, 0.9)',
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            r: {
+              suggestedMin: 0,
+              suggestedMax: 100,
+              grid: { color: c.grid },
+              angleLines: { color: c.grid },
+              pointLabels: { color: c.text, font: { size: 11 } },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+
+      renderAllInlineCharts();
+    }
+
+    function updateCharts() {
+      const ds = liveDatasets[activeKey];
+      document.getElementById('barChartSubtitle').textContent = ds.title;
+      barChart.data.labels = ds.labels;
+      barChart.data.datasets[0].data = ds.speed;
+      barChart.data.datasets[1].data = ds.tokens;
+      barChart.update();
+
+      inlineChartInstances.forEach(({ chart, dsKey, metric }) => {
+        if (dsKey === activeKey) {
+          chart.data.datasets[0].data = liveDatasets[dsKey][metric];
+          chart.update();
+        }
+      });
+    }
+
+    function updateChartsTheme() {
+      const c = getThemeColors();
+      if (barChart) {
+        barChart.options.plugins.legend.labels.color = c.text;
+        barChart.options.scales.x.ticks.color = c.text;
+        barChart.options.scales.y.ticks.color = c.text;
+        barChart.options.scales.y.title.color = c.text;
+        barChart.options.scales.y.grid.color = c.grid;
+        barChart.options.scales.y1.ticks.color = c.text;
+        barChart.options.scales.y1.title.color = c.text;
+        barChart.update();
+      }
+      if (radarChart) {
+        radarChart.options.plugins.legend.labels.color = c.text;
+        radarChart.options.scales.r.grid.color = c.grid;
+        radarChart.options.scales.r.angleLines.color = c.grid;
+        radarChart.options.scales.r.pointLabels.color = c.text;
+        radarChart.update();
+      }
+      inlineChartInstances.forEach(({ chart }) => {
+        chart.options.scales.x.ticks.color = c.text;
+        chart.options.scales.y.ticks.color = c.text;
+        chart.options.scales.y.grid.color = c.grid;
+        chart.update();
+      });
+    }
+
+    document.querySelectorAll('.dataset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeKey = btn.getAttribute('data-dataset');
+        document.querySelectorAll('.dataset-btn').forEach((b) => {
+          b.className = 'dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all';
+        });
+        btn.className = 'dataset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition-all';
+        updateCharts();
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGallery();
+      initCharts();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
